@@ -18,6 +18,7 @@ This mod supports the following Minecraft versions:
 |-------------------|---------|
 | 26.2 | [26.2](https://github.com/komixkat/uuidfixer/releases/tag/v26.2) |
 | 26.3 | [26.3](https://github.com/komixkat/uuidfixer/releases/tag/v26.3) |
+| 26.4 | [26.4](https://github.com/komixkat/uuidfixer/releases/tag/v26.4) |
 
 ## How it works
 

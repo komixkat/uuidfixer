@@ -5,9 +5,15 @@ on:
     - cron: '0 9 * * *'
   workflow_dispatch: {}
 
+concurrency:
+  group: uuidfixer-mc-update
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write
+  pull-requests: write
+  issues: write
 
 jobs:
   check:
@@ -35,7 +41,20 @@ jobs:
         continue-on-error: true
         run: |
           chmod +x gradlew
-          ./gradlew build
+          set +e
+          ./gradlew build 2>&1 | tee /tmp/uuidfixer-build.log
+          status=${PIPESTATUS[0]}
+
+          if [ "$status" -ne 0 ] && grep -qE 'Failed to setup Minecraft|NumberFormatException' /tmp/uuidfixer-build.log; then
+            echo "Loom failed to set up the new Minecraft version, trying a newer Loom"
+            chmod +x scripts/upgrade-loom.sh
+            if ./scripts/upgrade-loom.sh; then
+              ./gradlew build 2>&1 | tee /tmp/uuidfixer-build-retry.log
+              status=${PIPESTATUS[0]}
+            fi
+          fi
+
+          exit "$status"
 
       - name: update README with supported versions
         if: steps.check.outputs.updated == 'true' && steps.build.outcome == 'success'
@@ -91,3 +110,40 @@ jobs:
             - Minecraft: `${{ steps.check.outputs.new_mc_version }}`
             - Fabric Loader: `${{ steps.check.outputs.new_loader_version }}`
             - Fabric API: `${{ steps.check.outputs.new_fabric_api_version }}`
+
+  report:
+    needs: check
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update failure issue
+        if: needs.check.result == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Scheduled Minecraft update check failure"
+          existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "$title in:title" --limit 1 --json number --jq '.[0].number // empty')
+          body="The scheduled Minecraft update check failed. Run: $RUN_URL"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" -R "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
+
+      - name: Close failure issue if open
+        if: needs.check.result == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Scheduled Minecraft update check failure"
+          existing=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "$title in:title" --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" -R "$GITHUB_REPOSITORY" --comment "The scheduled update check is passing again: $RUN_URL"
+          fi

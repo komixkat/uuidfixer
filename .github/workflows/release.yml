@@ -46,11 +46,27 @@ jobs:
           cp build/libs/*.jar release-artifacts/
           rm -f release-artifacts/*-sources.jar
 
+      - name: compose release notes
+        run: |
+          mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          loader=$(grep '^loader_version=' gradle.properties | cut -d= -f2)
+          api=$(grep '^fabric_api_version=' gradle.properties | cut -d= -f2)
+          loom=$(grep '^loom_version=' gradle.properties | cut -d= -f2)
+          {
+            echo "Minecraft ${mc} support."
+            echo
+            echo "- Minecraft: ${mc}"
+            echo "- Fabric Loader: ${loader}"
+            echo "- Fabric API: ${api}"
+            echo "- Fabric Loom: ${loom}"
+          } > RELEASE_NOTES.md
+
       - name: create release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: v${{ steps.version.outputs.version }}
+          body_path: RELEASE_NOTES.md
           generate_release_notes: true
           overwrite_files: true
           files: release-artifacts/*.jar

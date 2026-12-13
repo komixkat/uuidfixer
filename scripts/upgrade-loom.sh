@@ -50,7 +50,7 @@ sed -i "s/^loom_version=.*/loom_version=${latest_loom}/" "$PROPS_FILE"
 highest=$(printf '%s\n%s\n' "$current_gradle" "$required_gradle" | sort -V | tail -n1)
 if [ "$highest" == "$required_gradle" ] && [ "$current_gradle" != "$required_gradle" ]; then
 	echo "Upgrading Gradle wrapper $current_gradle -> $required_gradle"
-	sed -i "s#^distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-${required_gradle}-bin.zip#" "$WRAPPER_FILE"
+	sed -i "s#^distributionUrl=.*#distributionUrl=https\\\\://services.gradle.org/distributions/gradle-${required_gradle}-bin.zip#" "$WRAPPER_FILE"
 else
 	echo "Gradle wrapper $current_gradle already satisfies Loom's minimum ($required_gradle)"
 fi

@@ -15,6 +15,7 @@ Latest build: https://github.com/komixkat/uuidfixer/releases/latest
 This mod supports the following Minecraft versions:
 
 | Minecraft Version | Release |
+| 26.4.1 | [26.4.1](https://github.com/komixkat/uuidfixer/releases/tag/v26.4.1) |
 |-------------------|---------|
 | 26.2 | [26.2](https://github.com/komixkat/uuidfixer/releases/tag/v26.2) |
 | 26.3 | [26.3](https://github.com/komixkat/uuidfixer/releases/tag/v26.3) |
